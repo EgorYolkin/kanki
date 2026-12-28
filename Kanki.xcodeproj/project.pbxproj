@@ -37,19 +37,21 @@
 		33744B27690EB1DF7A3938CA /* AnkiE1ImportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DBD74F765AEF9BC76D04C9E /* AnkiE1ImportTests.swift */; };
 		382E2B4DDC9F5C1A1F9B8575 /* refresh-target.apkg in Resources */ = {isa = PBXBuildFile; fileRef = BE01052182F5AFE3E720981C /* refresh-target.apkg */; };
 		385DAB73BC7041930CAFE036 /* CardMarkdownTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6078AF2717F1F9B879899503 /* CardMarkdownTests.swift */; };
-		391461583E9E743A51A37706 /* Markdown in Frameworks */ = {isa = PBXBuildFile; productRef = BC3285B1B16B1109EE53A08A /* Markdown */; };
+		391461583E9E743A51A37706 /* SwiftMath in Frameworks */ = {isa = PBXBuildFile; productRef = C52D51B2445AE12F9A34036B /* SwiftMath */; };
 		3BAAFA1E294FE5025AFA5C5D /* CardScheduling.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63B4D4B014206400D470D862 /* CardScheduling.swift */; };
 		3BBB7520F81E426AB0590089 /* CardExportArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89D2E911F1BB1A0DE1DE33E6 /* CardExportArchive.swift */; };
 		3EBB1F16D86E39C36A32D96E /* ServerClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 889A3D893F4A7E23D0D50569 /* ServerClientTests.swift */; };
 		3FAEE456BE886530D1044886 /* AppShell.swift in Sources */ = {isa = PBXBuildFile; fileRef = E78083BD8306FF6E06837F69 /* AppShell.swift */; };
 		3FC849A35B73A570FAB862E6 /* CardMarkdownView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BB6F6A29474548B65F41A60 /* CardMarkdownView.swift */; };
 		3FF90E0D3AD57CB0F352073B /* CardTextEditorSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3878BBD6FE06B9FDCF1832D0 /* CardTextEditorSection.swift */; };
+		4037C92FCBE394FFF7D2DB01 /* CardMathSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 006F552E31FEF52A7D785CDB /* CardMathSource.swift */; };
 		40879300935055F58738B416 /* AppAppearanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110ED074414619875C1A8BB7 /* AppAppearanceTests.swift */; };
 		40CB2EA46C5144787B663885 /* LessonCatalogScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D1C12E357787659F5E8D07C /* LessonCatalogScreen.swift */; };
 		40ED1DC3E5319AAC5210C82F /* LearningScreenLessons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 457B97BF9174F04EBFA937F6 /* LearningScreenLessons.swift */; };
 		414AED36A06BEBBFCA29BFCA /* SyncStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8860FF46CFB7B4B1381E785C /* SyncStatus.swift */; };
 		42B11C6FE0CCC89826DD7328 /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = 0AE2F80B5C1FDEB3E381549E /* GRDB */; };
 		42E5A2BC2E0F06C25E5F1268 /* ImportedCardStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85602902036FD0605EB36827 /* ImportedCardStore.swift */; };
+		43D3B89A0620F177AC3E99DB /* Markdown in Frameworks */ = {isa = PBXBuildFile; productRef = BC3285B1B16B1109EE53A08A /* Markdown */; };
 		46251EEC490136F2319692F9 /* SessionCardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC24181840A9C83ACC0BEF55 /* SessionCardTests.swift */; };
 		5423550B94EDFA23F30C9CCC /* SessionReview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E52C6E14626A98CC3C8D2F2 /* SessionReview.swift */; };
 		567EAB66CB5D660CC489D29D /* MacShellUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 635944F7D7BBBF4DB591A2C5 /* MacShellUITests.swift */; };
@@ -135,6 +137,7 @@
 		F2BD940504CB5DD76601019C /* LessonTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14619283B980082928F8D46E /* LessonTests.swift */; };
 		F54CB52ACFCDBECD46C57F98 /* CardScheduleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AEB4A35315EE6EB0A7A4A0F /* CardScheduleTests.swift */; };
 		FAD934EF0CD52491415576DC /* ServerTokenStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8506DC13B0DB92812AE0A7B3 /* ServerTokenStoreTests.swift */; };
+		FC7D6DB013CF805A56ED3B9A /* CardMathUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E52C7CD7BA0708B8B696FDEB /* CardMathUITests.swift */; };
 		FDEF1A2B0E9AC0CCA46AAA45 /* CardTextUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5C68F67CB0BDE9B45368F11 /* CardTextUITests.swift */; };
 /* End PBXBuildFile section */
 
@@ -164,6 +167,7 @@
 
 /* Begin PBXFileReference section */
 		0053646E432A6B8449F7850A /* AnkiE1Import.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnkiE1Import.swift; sourceTree = "<group>"; };
+		006F552E31FEF52A7D785CDB /* CardMathSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardMathSource.swift; sourceTree = "<group>"; };
 		0430B6FC2D0FD822EE3A423E /* LessonDraftTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonDraftTests.swift; sourceTree = "<group>"; };
 		05B9893BB79DBA130264A08D /* Lesson.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Lesson.swift; sourceTree = "<group>"; };
 		073F9C112A570112B4DF0488 /* refresh-source.apkg */ = {isa = PBXFileReference; path = "refresh-source.apkg"; sourceTree = "<group>"; };
@@ -280,6 +284,7 @@
 		E0B0670DEFB4C6A60F9DDF60 /* ReviewAttempt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewAttempt.swift; sourceTree = "<group>"; };
 		E475D1F1CC902C13FEAEFB9B /* ServerConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerConfiguration.swift; sourceTree = "<group>"; };
 		E47B2B5820CC7C5E85C46AE3 /* test4-type-change.apkg */ = {isa = PBXFileReference; path = "test4-type-change.apkg"; sourceTree = "<group>"; };
+		E52C7CD7BA0708B8B696FDEB /* CardMathUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardMathUITests.swift; sourceTree = "<group>"; };
 		E61AA6010F939A75DCAAC05C /* PushGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushGate.swift; sourceTree = "<group>"; };
 		E78083BD8306FF6E06837F69 /* AppShell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppShell.swift; sourceTree = "<group>"; };
 		EB50A113ACCDB8676F926668 /* SnapshotReadState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnapshotReadState.swift; sourceTree = "<group>"; };
@@ -310,7 +315,8 @@
 				74B0623307B395511F6A73B2 /* GRDB in Frameworks */,
 				A09667837D221BCD925DF497 /* ZIPFoundation in Frameworks */,
 				66983890909BEE61F74EF186 /* SwiftSoup in Frameworks */,
-				391461583E9E743A51A37706 /* Markdown in Frameworks */,
+				391461583E9E743A51A37706 /* SwiftMath in Frameworks */,
+				43D3B89A0620F177AC3E99DB /* Markdown in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -396,6 +402,7 @@
 			isa = PBXGroup;
 			children = (
 				DBF6D7038B0B54DB681E0B69 /* CardArchiveUITests.swift */,
+				E52C7CD7BA0708B8B696FDEB /* CardMathUITests.swift */,
 				C5C68F67CB0BDE9B45368F11 /* CardTextUITests.swift */,
 				21FBDD7E2D5CA4300EA508E8 /* CategoryUITests.swift */,
 				A63BE3D9BD7C50DED99CFE8E /* ImportedNoteRefreshUITests.swift */,
@@ -519,6 +526,7 @@
 				690B4C72A928A06894F3ADDB /* CardDraft.swift */,
 				89D2E911F1BB1A0DE1DE33E6 /* CardExportArchive.swift */,
 				3EFF695E95620C02B0BAD420 /* CardMarkdown.swift */,
+				006F552E31FEF52A7D785CDB /* CardMathSource.swift */,
 				D0DF748B7190069AF02E069E /* CardSchedule.swift */,
 				63B4D4B014206400D470D862 /* CardScheduling.swift */,
 				3E67EF977A8459CBF8ED7A89 /* CardSearch.swift */,
@@ -626,6 +634,7 @@
 				58A590D11C8326107585091A /* GRDB */,
 				60D2FACBFC75325246A979C8 /* ZIPFoundation */,
 				E3C55AFCBFB6EF821DEB677A /* SwiftSoup */,
+				C52D51B2445AE12F9A34036B /* SwiftMath */,
 				BC3285B1B16B1109EE53A08A /* Markdown */,
 			);
 			productName = Kanki;
@@ -662,6 +671,7 @@
 				BDFF6A3D6F7DE9CC58E3E0ED /* XCRemoteSwiftPackageReference "swift-fsrs" */,
 				4EAA6F4AECAF023895A91FA9 /* XCRemoteSwiftPackageReference "GRDB.swift" */,
 				103CAD589E27375EEC1A8D14 /* XCRemoteSwiftPackageReference "swift-markdown" */,
+				74B2D04DD51D0659221C5DDF /* XCRemoteSwiftPackageReference "SwiftMath" */,
 				6199D04FDCB4AD7CEC96D1D2 /* XCRemoteSwiftPackageReference "SwiftSoup" */,
 				F81B71686616AE71C16F714C /* XCRemoteSwiftPackageReference "ZIPFoundation" */,
 			);
@@ -767,6 +777,7 @@
 				B9FBDC463424F380B13E8CBA /* CardExportScreen.swift in Sources */,
 				A94003C5EF5D4DC19C00C2D1 /* CardMarkdown.swift in Sources */,
 				3FC849A35B73A570FAB862E6 /* CardMarkdownView.swift in Sources */,
+				4037C92FCBE394FFF7D2DB01 /* CardMathSource.swift in Sources */,
 				9B3E7394067D9782CBAC8BC1 /* CardSchedule.swift in Sources */,
 				3BAAFA1E294FE5025AFA5C5D /* CardScheduling.swift in Sources */,
 				04631EDB2A53B789FA933B2B /* CardSearch.swift in Sources */,
@@ -838,6 +849,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				BD374A48827DC3AB4B6EEC5D /* CardArchiveUITests.swift in Sources */,
+				FC7D6DB013CF805A56ED3B9A /* CardMathUITests.swift in Sources */,
 				FDEF1A2B0E9AC0CCA46AAA45 /* CardTextUITests.swift in Sources */,
 				DAAF0BA7C27C0C1B0C262B1E /* CategoryUITests.swift in Sources */,
 				291A313A9B2472EFEF9CA78C /* ImportedNoteRefreshUITests.swift in Sources */,
@@ -1360,6 +1372,14 @@
 				version = 2.9.6;
 			};
 		};
+		74B2D04DD51D0659221C5DDF /* XCRemoteSwiftPackageReference "SwiftMath" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/mgriebling/SwiftMath.git";
+			requirement = {
+				kind = exactVersion;
+				version = 1.8.1;
+			};
+		};
 		BDFF6A3D6F7DE9CC58E3E0ED /* XCRemoteSwiftPackageReference "swift-fsrs" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/open-spaced-repetition/swift-fsrs.git";
@@ -1403,6 +1423,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 103CAD589E27375EEC1A8D14 /* XCRemoteSwiftPackageReference "swift-markdown" */;
 			productName = Markdown;
+		};
+		C52D51B2445AE12F9A34036B /* SwiftMath */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 74B2D04DD51D0659221C5DDF /* XCRemoteSwiftPackageReference "SwiftMath" */;
+			productName = SwiftMath;
 		};
 		DE3AF4CA9A74379C41649CA8 /* FSRS */ = {
 			isa = XCSwiftPackageProductDependency;
