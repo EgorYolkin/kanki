@@ -3,36 +3,21 @@ import SwiftUI
 /// Плоский список всех карточек с поиском и чипами-фильтрами по категории.
 /// Открытие карточки делегируется экрану «Обучение» через `onOpen`.
 struct AllCardsScreen: View {
-    let cards: [SessionCard]
-    let schedules: [UUID: CardSchedule]
-    let clock: Date
+    @Binding var snapshot: LearningSnapshot
+    @Binding var clock: Date
     let onOpen: (SessionCard) -> Void
     /// Архивирование и возврат карточки; ошибки сохранения показываются алертом.
     let onSetArchived: (SessionCard, Bool) throws -> Void
     let onDelete: (SessionCard) throws -> Void
 
     @State private var searchQuery = ""
-    /// `nil` — фильтр не выбран («Все»); внутренний `Optional` различает
-    /// «Все» и «Без категории» при тапе по чипу без категории.
-    @State private var selectedDeck: String??
+    @State private var selectedDeck: String?
     /// Показывать архивные карточки вместо активных.
     @State private var showsArchive = false
     @State private var cardPendingDeletion: SessionCard?
     @State private var saveError: String?
 
-    private var scopeCards: [SessionCard] {
-        CardCategory.cards(cards, archived: showsArchive)
-    }
-
-    private var hasArchivedCards: Bool {
-        !CardCategory.cards(cards, archived: true).isEmpty
-    }
-
-    private var deckNames: [String] {
-        CardCategory.deckNames(in: scopeCards)
-    }
-
-    private var filteredCards: [SessionCard] {
+    private func filteredCards(in scopeCards: [SessionCard]) -> [SessionCard] {
         let scoped: [SessionCard]
         if let deck = selectedDeck {
             // Архивные карточки уже отобраны `scopeCards`, повторно их не фильтруем.
@@ -44,20 +29,22 @@ struct AllCardsScreen: View {
     }
 
     var body: some View {
+        let scopeCards = CardCategory.cards(snapshot.cards, archived: showsArchive)
+        let results = filteredCards(in: scopeCards)
+        let names = CardCategory.deckNames(in: scopeCards)
+        let hasArchivedCards = snapshot.cards.contains(where: \.isArchived)
         List {
             Section {
-                ForEach(filteredCards) { card in
+                ForEach(results) { card in
                     VStack(alignment: .leading, spacing: 4) {
                         Button {
                             onOpen(card)
                         } label: {
-                            Label {
-                                CardQuestionPreview(source: card.question)
-                            } icon: {
-                                Image(systemName: "rectangle.on.rectangle")
-                            }
-                            .foregroundStyle(.primary)
+                            CardQuestionPreview(source: card.question)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
                         Text(dueText(for: card))
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -84,30 +71,41 @@ struct AllCardsScreen: View {
                         .accessibilityIdentifier("archiveCardSwipe")
                     }
                 }
+                if results.isEmpty {
+                    if showsArchive && !hasArchivedCards {
+                        SectionIntro(symbol: "archivebox", title: "Архив пуст", detail: "Здесь будут карточки, снятые с повторения.")
+                    } else if !showsArchive && scopeCards.isEmpty {
+                        SectionIntro(
+                            symbol: "rectangle.stack",
+                            title: "Нет активных карточек",
+                            detail: hasArchivedCards ? "Верните карточку из архива для повторения." : "Добавьте карточку на экране «Обучение»."
+                        )
+                    } else {
+                        SectionIntro(symbol: "magnifyingglass", title: "Ничего не найдено", detail: "Измените запрос или фильтр.")
+                    }
+                }
             } header: {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        deckChip(title: "Все", value: nil)
-                        ForEach(deckNames, id: \.self) { deck in
-                            deckChip(title: deck, value: deck)
+                HStack {
+                    if !names.isEmpty {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                deckChip(title: "Все", value: nil)
+                                ForEach(names, id: \.self) { deck in
+                                    deckChip(title: deck, value: deck)
+                                }
+                            }
                         }
-                        if hasArchivedCards || showsArchive {
-                            archiveChip
-                        }
+                    }
+                    if hasArchivedCards || showsArchive {
+                        archiveChip
                     }
                 }
                 .textCase(nil)
             }
         }
-        .overlay {
-            if filteredCards.isEmpty {
-                SectionIntro(
-                    symbol: showsArchive ? "archivebox" : "magnifyingglass",
-                    title: showsArchive ? "Архив пуст" : "Ничего не найдено",
-                    detail: showsArchive
-                        ? "Смахните карточку вправо, чтобы вернуть её из архива."
-                        : "Измените запрос или выберите другую категорию."
-                )
+        .onChange(of: names) { _, names in
+            if let selectedDeck, !names.contains(selectedDeck) {
+                self.selectedDeck = nil
             }
         }
         .navigationTitle("Все карточки")
@@ -148,21 +146,13 @@ struct AllCardsScreen: View {
     }
 
     private var archiveChip: some View {
-        Button {
-            showsArchive.toggle()
-        } label: {
+        Button { showsArchive.toggle() } label: {
             Label("Архив", systemImage: "archivebox")
-                .font(.footnote.weight(showsArchive ? .semibold : .regular))
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(
-                    Capsule().fill(showsArchive ? Color.orange.opacity(0.22) : Color.clear)
-                )
-                .overlay(
-                    Capsule().strokeBorder(showsArchive ? Color.orange : Color.secondary.opacity(0.4))
-                )
+                .fixedSize()
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bordered)
+        .tint(showsArchive ? Color.accentColor : .secondary)
+        .accessibilityAddTraits(showsArchive ? .isSelected : [])
         .accessibilityIdentifier("archiveFilterChip")
         .accessibilityLabel("Фильтр: Архив")
     }
@@ -190,30 +180,19 @@ struct AllCardsScreen: View {
     }
 
     private func deckChip(title: String, value: String?) -> some View {
-        let isSelected = value == nil ? selectedDeck == nil : selectedDeck == .some(value)
-        return Button {
-            selectedDeck = value == nil ? nil : .some(value)
-        } label: {
-            Label(title, systemImage: value == nil ? "rectangle.stack" : "folder")
-                .font(.footnote.weight(isSelected ? .semibold : .regular))
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(
-                    Capsule().fill(isSelected ? Color.accentColor.opacity(0.22) : Color.clear)
-                )
-                .overlay(
-                    Capsule().strokeBorder(isSelected ? Color.accentColor : Color.secondary.opacity(0.4))
-                )
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Фильтр: \(title)")
+        let isSelected = selectedDeck == value
+        return Button(title) { selectedDeck = value }
+            .buttonStyle(.bordered)
+            .tint(isSelected ? Color.accentColor : .secondary)
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
+            .accessibilityLabel("Фильтр: \(title)")
     }
 
     private func dueText(for card: SessionCard) -> String {
         if card.isArchived {
             return "В архиве"
         }
-        guard let schedule = schedules[card.id] else {
+        guard let schedule = snapshot.schedules[card.id] else {
             return "Новая — к повторению"
         }
         switch schedule.status(at: clock) {

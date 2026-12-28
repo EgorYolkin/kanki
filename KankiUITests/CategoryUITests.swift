@@ -32,6 +32,13 @@ final class CategoryUITests: UITestCase {
         let chip = deckChip(in: app)
         XCTAssertTrue(chip.waitForExistence(timeout: 5))
         XCTAssertEqual(chip.label, "Математика")
+        chip.tap()
+        app.buttons["Без категории"].tap()
+        app.buttons["Закрыть"].tap()
+        XCTAssertTrue(app.buttons["Что такое Km?"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Что такое предел?"].exists, "Перенесённая карточка осталась под фильтром старой категории")
+        app.buttons["Фильтр: Все"].tap()
+        XCTAssertTrue(app.buttons["Что такое предел?"].waitForExistence(timeout: 5))
     }
 
     func testCompletedCategoryCanBeReviewedRepeatedly() {

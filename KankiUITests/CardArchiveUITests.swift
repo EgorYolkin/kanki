@@ -45,6 +45,26 @@ final class CardArchiveUITests: UITestCase {
         XCTAssertTrue(app.buttons["Архивируемая карточка"].waitForExistence(timeout: 5))
     }
 
+    func testArchivingLastFilteredCardResetsMissingCategory() {
+        let app = launch()
+        addCard(in: app, question: "Первая", answer: "Ответ", deck: .new("Демо"))
+        addCard(in: app, question: "Вторая", answer: "Ответ")
+        openAllCards(in: app)
+        app.buttons["Фильтр: Демо"].tap()
+        XCTAssertFalse(app.buttons["Вторая"].exists)
+        app.buttons["Первая"].swipeRight()
+        app.buttons["В архив"].tap()
+        XCTAssertTrue(app.buttons["Вторая"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Фильтр: Демо"].exists)
+        app.buttons["archiveFilterChip"].tap()
+        XCTAssertTrue(app.buttons["Первая"].waitForExistence(timeout: 5))
+        let search = app.searchFields.firstMatch
+        search.tap()
+        search.typeText("Вторая")
+        XCTAssertTrue(app.staticTexts["Ничего не найдено"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Архив пуст"].exists)
+    }
+
     func testSwipeLeftDeletesCardOnlyAfterConfirmation() {
         let app = launch()
         addCard(in: app, question: "Удаляемая карточка", answer: "Ответ")

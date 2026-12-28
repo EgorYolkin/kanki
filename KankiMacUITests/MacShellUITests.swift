@@ -76,9 +76,9 @@ final class MacShellUITests: XCTestCase {
 
         app.terminate()
         app.launch()
-        let latest = app.buttons["lessonLatest"]
+        let latest = app.descendants(matching: .any)["lessonLatest"].firstMatch
         XCTAssertTrue(latest.waitForExistence(timeout: 20))
-        XCTAssertEqual(latest.label, "Введение · Swift")
+        XCTAssertEqual(latest.label, "Введение, Swift")
         app.buttons["lessonReview"].click()
         XCTAssertTrue(app.staticTexts["Демо вопрос"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["Демо ответ"].exists)

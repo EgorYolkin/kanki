@@ -639,7 +639,7 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
-				LastUpgradeCheck = 1430;
+				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					C0CB15872120759C7CE7FC12 = {
 						TestTargetID = F0B68E82BEF2032A426A67C8;

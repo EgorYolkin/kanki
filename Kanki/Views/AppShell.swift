@@ -46,10 +46,7 @@ struct AppShell: View {
     private func sectionStack(for section: AppSection) -> some View {
         switch section {
         case .learning:
-            NavigationStack {
-                LearningScreen(pushGate: $pushGate, syncProblem: $syncProblem)
-                    .navigationDestination(for: ImportedNoteRoute.self) { $0.screen }
-            }
+            LearningScreen(pushGate: $pushGate, syncProblem: $syncProblem)
         case .notes:
             NavigationStack {
                 NotesScreen()

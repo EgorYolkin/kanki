@@ -6,8 +6,10 @@ struct LearningScreen: View {
     @State var localRead: SnapshotReadState
     @State var clock = Date()
     @State var isAddingCard = false
-    @State var isCreatingLesson = false
-    @State var selectedLessonID: UUID?
+    @State var path = NavigationPath()
+    @State var lessonQuery = ""
+    @State var lessonCreation: LessonCreation?
+    @State var showsAllCategories = false
     @State var reviewAttempt: ReviewAttempt?
     @AppStorage("serverURL") var serverURL = ""
     @AppStorage("serverRevision") var serverRevision = 0
@@ -43,7 +45,7 @@ struct LearningScreen: View {
         _localRead = State(initialValue: SnapshotReadState(failure: loadMessage))
     }
 
-    var body: some View {
+    private var home: some View {
         List {
             if let syncStatusText {
                 Section {
@@ -52,10 +54,6 @@ struct LearningScreen: View {
                         .accessibilityIdentifier("syncStatus")
                 }
             }
-            NavigationLink(value: ImportedNoteRoute.cards) {
-                Label("Импортированные карточки", systemImage: "tray.and.arrow.down")
-            }
-            .accessibilityIdentifier("importedCards")
             if let loadError = localRead.failure {
                 Section {
                     Text(loadError)
@@ -65,33 +63,44 @@ struct LearningScreen: View {
                     Label("Не удалось открыть карточки", systemImage: "exclamationmark.triangle")
                 }
             } else {
-                lessonHomeSection
                 if snapshot.cards.isEmpty {
                     emptyCardsSection
                 } else {
-                    categoriesSection
-                    uncategorizedSection
-                    allCardsSection
-                    statsSection
+                    reviewSection
                 }
+                lessonHomeSection
+            }
+            Section {
+                if localRead.isReadable && !snapshot.cards.isEmpty {
+                    allCardsLink
+                }
+                NavigationLink(value: ImportedNoteRoute.cards) {
+                    Label("Импортированные карточки", systemImage: "tray.and.arrow.down")
+                }
+                .accessibilityIdentifier("importedCards")
+            }
+            if localRead.isReadable && !snapshot.cards.isEmpty {
+                categoriesSection
             }
         }
-        .contentMargins(.bottom, 90, for: .scrollContent)
         .navigationTitle("Обучение")
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Menu {
-                    Button("Выбрать карточки", systemImage: "checkmark.circle") { isChoosingCards = true }
-                    Button("Экспортировать все", systemImage: "square.and.arrow.up") {
-                        exportDocument = CardExportDocument(archive: CardExportArchive(snapshot: snapshot))
-                        isExporting = true
-                    }
-                } label: {
-                    Label("Экспорт", systemImage: "square.and.arrow.up")
+            if localRead.isReadable && !snapshot.cards.isEmpty {
+                ToolbarItem(placement: .automatic) {
+                    exportMenu
                 }
-                .disabled(!localRead.isReadable || snapshot.cards.isEmpty)
-                .accessibilityIdentifier("cardExportMenu")
             }
+            if localRead.isReadable {
+                ToolbarItem(placement: .primaryAction) { addCardButton }
+            }
+        }
+    }
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            home
+                .navigationDestination(for: ImportedNoteRoute.self) { $0.screen }
+                .navigationDestination(for: LessonCatalogRoute.self) { lessonCatalogDestination($0) }
         }
         .task {
             while !Task.isCancelled {
@@ -99,21 +108,19 @@ struct LearningScreen: View {
                 clock = Date()
             }
         }
-        .overlay(alignment: .bottomTrailing) {
-            VStack(alignment: .trailing, spacing: 12) {
-                addCardButton
-                reviewButton
-            }
-            .padding(.trailing, 20)
-            .padding(.bottom, 20)
+        .onChange(of: path.isEmpty) { _, isEmpty in
+            if isEmpty { lessonQuery = "" }
         }
-        .navigationDestination(item: $selectedLessonID) { lessonDestination($0) }
-        .navigationDestination(for: LessonCatalogRoute.self) { lessonCatalogDestination($0) }
-        .sheet(isPresented: $isCreatingLesson) { lessonCreationSheet }
+        .sheet(item: $lessonCreation) { creation in
+            LessonFormScreen(snapshot: $snapshot, initialCourse: creation.course, onSave: createLesson, onOpen: openLesson)
+        }
         .sheet(isPresented: $isAddingCard) {
-            SessionCardFormScreen(availableDecks: availableDecks) { question, answer, deck in
-                try addCard(question: question, answer: answer, deck: deck)
+            NavigationStack {
+                SessionCardFormScreen(availableDecks: availableDecks) { question, answer, deck in
+                    try addCard(question: question, answer: answer, deck: deck)
+                }
             }
+            .cardSheetSize()
         }
         .sheet(item: $selectedCard) { card in
             SessionCardScreen(
@@ -208,22 +215,17 @@ struct LearningScreen: View {
             )
         )
     }
-}
 
-struct FloatingCircleBackground: View {
-    let size: CGFloat
-
-    var body: some View {
-        if #available(iOS 26.0, macOS 26.0, *) {
-            Color.clear
-                .frame(width: size, height: size)
-                .glassEffect(.regular.interactive(), in: Circle())
-        } else {
-            Circle()
-                .fill(.regularMaterial)
-                .frame(width: size, height: size)
-                .overlay(Circle().strokeBorder(Color.primary.opacity(0.08)))
-                .shadow(color: .black.opacity(0.18), radius: 12, y: 6)
+    private var exportMenu: some View {
+        Menu {
+            Button("Выбрать карточки", systemImage: "checkmark.circle") { isChoosingCards = true }
+            Button("Экспортировать все", systemImage: "square.and.arrow.up") {
+                exportDocument = CardExportDocument(archive: CardExportArchive(snapshot: snapshot))
+                isExporting = true
+            }
+        } label: {
+            Label("Экспорт", systemImage: "square.and.arrow.up")
         }
+        .accessibilityIdentifier("cardExportMenu")
     }
 }

@@ -157,13 +157,12 @@ private struct ImportedCardScreen: View {
             Text("Не удалось показать карточку.").foregroundStyle(.red)
             Button("Повторить показ") { request(card.page.side, replacing: card.page.id) }
         case .ready where card.page.side == .question:
-            Button("Показать ответ") { request(.answer, replacing: card.page.id) }
-                .buttonStyle(.borderedProminent)
+            RevealAnswerButton { request(.answer, replacing: card.page.id) }
                 .accessibilityIdentifier("revealImportedAnswer")
         case .ready:
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 if card.detail.canReview(at: context.date) {
-                    ratingButtons(card)
+                    RatingButtons(identifierPrefix: "importedRating") { record($0, shown: card) }
                 }
             }
         }
@@ -177,22 +176,6 @@ private struct ImportedCardScreen: View {
         }
         .navigationTitle("История повторений")
         .toolbarTitleDisplayMode(.inline)
-    }
-
-    private func ratingButtons(_ card: ImportedCardPresentation) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack { ratings(card) }
-            VStack { ratings(card) }
-        }
-        .buttonStyle(.bordered)
-    }
-
-    private func ratings(_ card: ImportedCardPresentation) -> some View {
-        ForEach(RecallRating.allCases, id: \.self) { rating in
-            Button(rating.title) { record(rating, shown: card) }
-                .tint(rating.tint)
-                .accessibilityIdentifier("importedRating-\(rating.rawValue)")
-        }
     }
 
     private func request(_ side: ImportedCardPage.Side, replacing id: UUID) {

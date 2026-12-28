@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Строка категории в списке экрана «Обучение»: имя, счётчики «к повторению/всего»,
+/// Строка категории на экране «Обучение»: имя, число карточек в сеансе,
 /// тап — обучение категории, long-press — контекстное меню.
 /// Служебная строка «Без категории» ограничена перемещением карточек.
 struct CategorySummaryRow: View {
@@ -18,17 +18,29 @@ struct CategorySummaryRow: View {
                 Label(summary.title, systemImage: summary.deck == nil ? "tray" : "folder")
                     .foregroundStyle(.primary)
                 Spacer()
-                Text("\(summary.dueCount)/\(summary.totalCount)")
+                if summary.dueCount == 0 {
+                    Text("Досрочно")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                Text("\(summary.dueCount == 0 ? summary.totalCount : summary.dueCount)")
                     .foregroundStyle(.secondary)
-                    .monospacedDigit()
+                Image(systemName: "play.fill")
+                    .font(.caption)
+                    .foregroundStyle(.tint)
+                    .accessibilityHidden(true)
             }
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
         .contextMenu {
             if summary.deck != nil {
                 Button("Переименовать…", systemImage: "pencil", action: onRename)
                 Button("Удалить", systemImage: "trash", role: .destructive, action: onDelete)
             }
-            moveMenu
+            if summary.deck != nil || !availableDecks.isEmpty {
+                moveMenu
+            }
         }
     }
 

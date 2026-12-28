@@ -22,6 +22,7 @@ struct LessonFormScreen: View {
     init(
         snapshot: Binding<LearningSnapshot>,
         lesson: Lesson? = nil,
+        initialCourse: String? = nil,
         onSave: @escaping (LessonDraft) throws -> Void,
         onOpen: @escaping (UUID) -> Void
     ) {
@@ -31,7 +32,7 @@ struct LessonFormScreen: View {
         self.onOpen = onOpen
         _originalMetadata = State(initialValue: lesson?.metadata)
         _title = State(initialValue: lesson?.title ?? "")
-        _course = State(initialValue: lesson?.course.map(CourseSelection.existing) ?? .none)
+        _course = State(initialValue: (lesson?.course ?? initialCourse).map(CourseSelection.existing) ?? .none)
         _source = State(initialValue: lesson?.sourceURL?.absoluteString ?? "")
     }
 
@@ -48,7 +49,8 @@ struct LessonFormScreen: View {
     var body: some View {
         let input = draft
         let match = snapshot.lesson(titled: input.normalizedTitle, course: input.normalizedCourse)
-        let duplicate = match.flatMap { $0.id == lessonID ? nil : $0 }
+        let missingCourse = course == .new && input.normalizedCourse == nil
+        let duplicate = match.flatMap { $0.id == lessonID || missingCourse ? nil : $0 }
         NavigationStack {
             Form {
                 TextField("Название урока", text: $title)
@@ -57,7 +59,7 @@ struct LessonFormScreen: View {
                 TextField("Ссылка на видео (необязательно)", text: $source)
                     .autocorrectionDisabled()
                     .accessibilityIdentifier("lessonURL")
-                if let error = input.validationError {
+                if !title.isEmpty, let error = input.validationError {
                     Text(error).foregroundStyle(.red)
                 }
                 if let duplicate {
@@ -85,7 +87,7 @@ struct LessonFormScreen: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Сохранить") { save(input) }
-                        .disabled(input.validationError != nil || duplicate != nil)
+                        .disabled(input.validationError != nil || duplicate != nil || missingCourse)
                         .accessibilityIdentifier("lessonSave")
                 }
             }
@@ -97,7 +99,11 @@ struct LessonFormScreen: View {
     private var coursePicker: some View {
         Picker(selection: $course) {
             Label(Lesson.noCourseTitle, systemImage: "tray").tag(CourseSelection.none)
-            ForEach(snapshot.courseNames, id: \.self) { name in
+            let names = snapshot.courseNames
+            if case .existing(let selected) = course, !names.contains(selected) {
+                Label(selected, systemImage: "folder").tag(course)
+            }
+            ForEach(names, id: \.self) { name in
                 Label(name, systemImage: "folder").tag(CourseSelection.existing(name))
             }
             Label("Новый курс…", systemImage: "folder.badge.plus").tag(CourseSelection.new)

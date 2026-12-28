@@ -10,7 +10,7 @@ struct SessionCardScreen: View {
     @State private var saveError = ""
     @State private var showSaveError = false
     @State private var isConfirmingDeletion = false
-    @State private var isEditing = false
+    @State private var showsHistory = false
     @Environment(\.dismiss) private var dismiss
     let availableDecks: [String]
     let onReview: (SessionCard, RecallRating) throws -> Void
@@ -55,6 +55,20 @@ struct SessionCardScreen: View {
                             .font(.caption)
                     }
                     .accessibilityIdentifier("cardDeckChip")
+                    NavigationLink {
+                        SessionCardFormScreen(
+                            availableDecks: availableDecks,
+                            draft: CardDraft(card: displayedCard),
+                            commitTitle: "Сохранить"
+                        ) { question, answer, deck in
+                            if let updated = try onUpdate(question, answer, deck) {
+                                displayedCard = updated
+                            }
+                        }
+                    } label: {
+                        Label("Изменить карточку", systemImage: "pencil")
+                    }
+                    .accessibilityIdentifier("editSessionCard")
                 }
                 Section {
                     CardMarkdownView(source: displayedCard.question)
@@ -68,56 +82,26 @@ struct SessionCardScreen: View {
                         Label("Ответ", systemImage: "text.bubble")
                     }
                 } else {
-                    Button("Показать ответ", systemImage: "eye") {
-                        isAnswerVisible = true
-                    }
+                    RevealAnswerButton { isAnswerVisible = true }
                 }
                 if displayedCard.isArchived {
                     Text("В архиве").foregroundStyle(.secondary)
                 } else if isAnswerVisible {
-                    Section {
-                        HStack(spacing: 8) {
-                            ForEach(RecallRating.allCases, id: \.self) { rating in
-                                Button {
-                                    guard !didSubmitRating else { return }
-                                    didSubmitRating = true
-                                    do {
-                                        try onReview(displayedCard, rating)
-                                        dismiss()
-                                    } catch {
-                                        didSubmitRating = false
-                                        saveError = error.localizedDescription
-                                        showSaveError = true
-                                    }
-                                } label: {
-                                    Text(rating.title)
-                                        .font(.subheadline.weight(.semibold))
-                                        .foregroundStyle(.white)
-                                        .frame(maxWidth: .infinity)
-                                        .padding(.vertical, 12)
-                                        .background(rating.tint, in: RoundedRectangle(cornerRadius: 10))
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                        .listRowInsets(EdgeInsets(top: 10, leading: 12, bottom: 10, trailing: 12))
-                    } header: {
-                        Label("Насколько легко вспомнили?", systemImage: "star")
-                    }
+                    RatingButtons(onRate: submitRating)
                 }
-                Section {
-                    if history.isEmpty {
-                        Text("Оценок пока нет")
-                            .foregroundStyle(.secondary)
-                    } else {
-                        ForEach(history.indices, id: \.self) { index in
+                if !history.isEmpty {
+                    Section {
+                        ForEach(history.indices.prefix(showsHistory ? history.count : 5), id: \.self) { index in
                             let review = history[index]
                             LabeledContent(review.rating.title,
                                            value: review.reviewedAt.formatted(.dateTime.locale(Locale.current)))
                         }
+                        if history.count > 5 {
+                            Button(showsHistory ? "Свернуть" : "Показать всю историю") { showsHistory.toggle() }
+                        }
+                    } header: {
+                        Label("История повторений", systemImage: "clock.arrow.circlepath")
                     }
-                } header: {
-                    Label("История повторений", systemImage: "clock.arrow.circlepath")
                 }
                 Section {
                     Button("Удалить карточку", systemImage: "trash", role: .destructive) {
@@ -133,26 +117,8 @@ struct SessionCardScreen: View {
                 didSubmitRating = false
             }
             .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Button("Изменить", systemImage: "pencil") {
-                        isEditing = true
-                    }
-                    .labelStyle(.titleAndIcon)
-                    .accessibilityIdentifier("editSessionCard")
-                }
-                ToolbarItem(placement: .confirmationAction) {
+                ToolbarItem(placement: .cancellationAction) {
                     Button("Закрыть") { dismiss() }
-                }
-            }
-            .sheet(isPresented: $isEditing) {
-                SessionCardFormScreen(
-                    availableDecks: availableDecks,
-                    draft: CardDraft(card: displayedCard),
-                    commitTitle: "Сохранить"
-                ) { question, answer, deck in
-                    if let updated = try onUpdate(question, answer, deck) {
-                        displayedCard = updated
-                    }
                 }
             }
         }
@@ -173,6 +139,19 @@ struct SessionCardScreen: View {
             Button("Закрыть", role: .cancel) {}
         } message: {
             Text(saveError)
+        }
+    }
+
+    private func submitRating(_ rating: RecallRating) {
+        guard !didSubmitRating else { return }
+        didSubmitRating = true
+        do {
+            try onReview(displayedCard, rating)
+            dismiss()
+        } catch {
+            didSubmitRating = false
+            saveError = error.localizedDescription
+            showSaveError = true
         }
     }
 

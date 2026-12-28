@@ -52,9 +52,15 @@ extension LearningScreen {
             SectionIntro(
                 symbol: "rectangle.stack",
                 title: "Карточек пока нет",
-                detail: "Добавьте карточку с вопросом и ответом кнопкой «плюс»."
+                detail: "Здесь будут вопросы для повторения."
             )
             .frame(maxWidth: .infinity)
+            Button { isAddingCard = true } label: {
+                Label("Добавить карточку", systemImage: "plus.rectangle")
+                    .frame(maxWidth: .infinity, minHeight: 32)
+            }
+            .buttonStyle(.borderedProminent)
+            .accessibilityIdentifier("createFirstCard")
         }
     }
 
