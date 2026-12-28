@@ -75,7 +75,7 @@ extension SyncStatusUITests {
         app.buttons["cardDone"].tap()
         XCTAssertTrue(app.buttons["Второй"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Первый"].exists)
-        XCTAssertEqual(app.staticTexts["lessonActiveCount"].label, "Активных карточек: 2")
+        XCTAssertEqual(app.buttons["lessonReview"].value as? String, "Активных карточек: 2")
     }
 
     func exerciseAgentLesson(url: String, token: String, request: URLRequest) async throws {
@@ -103,8 +103,7 @@ extension SyncStatusUITests {
         app.buttons["Хорошо"].tap()
         XCTAssertTrue(app.staticTexts["Демо 2"].waitForExistence(timeout: 5))
         app.buttons["Закрыть"].tap()
-        app.navigationBars[batch.title].buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.navigationBars["Обучение"].waitForExistence(timeout: 5))
+        returnToLearning(from: batch, in: app)
         assertLabel("Синхронизировано, ревизия \(initial.revision + 2)", on: app.staticTexts["syncStatus"])
 
         let synced = try await readWireSnapshot(request)
@@ -134,6 +133,7 @@ extension SyncStatusUITests {
         request: URLRequest
     ) async throws -> WireSnapshot {
         openLesson(batch, in: app)
+        app.buttons["lessonActions"].tap()
         app.buttons["lessonEdit"].tap()
         let title = app.textFields["lessonTitle"]
         title.tap()
@@ -154,7 +154,7 @@ extension SyncStatusUITests {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Не удалось сохранить урок:")).firstMatch.exists)
         XCTAssertEqual(title.value as? String, draftTitle, "Не терять ввод после отклонённого сохранения")
         app.buttons["Отмена"].tap()
-        app.navigationBars[batch.title].buttons.element(boundBy: 0).tap()
+        returnToLearning(from: batch, in: app)
         let remote = try await readWireSnapshot(request)
         XCTAssertEqual(remote.revision, snapshot.revision + 1)
         XCTAssertEqual(NSDictionary(dictionary: remote.data), NSDictionary(dictionary: remoteData))
@@ -225,6 +225,15 @@ extension SyncStatusUITests {
     private func assertReviewDismissed(in app: XCUIApplication) {
         expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: app.staticTexts["reviewProgress"])
         waitForExpectations(timeout: 10)
+    }
+
+    private func returnToLearning(from batch: LessonBatch, in app: XCUIApplication) {
+        for title in [batch.title, batch.course, "Все уроки"] {
+            let bar = app.navigationBars[title]
+            XCTAssertTrue(bar.waitForExistence(timeout: 5))
+            bar.buttons.firstMatch.tap()
+        }
+        XCTAssertTrue(app.navigationBars["Обучение"].waitForExistence(timeout: 5))
     }
 
     private func openLesson(_ batch: LessonBatch, in app: XCUIApplication) {

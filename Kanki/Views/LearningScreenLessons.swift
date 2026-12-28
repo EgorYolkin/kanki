@@ -1,22 +1,17 @@
 import SwiftUI
 
+struct LessonCreation: Identifiable {
+    let id = UUID()
+    let course: String?
+}
+
 extension LearningScreen {
     @ViewBuilder
     var lessonHomeSection: some View {
         if let latest = snapshot.latestLesson {
             Section {
-                Button { selectedLessonID = latest.id } label: {
-                    Label {
-                        VStack(alignment: .leading) {
-                            Text(latest.title).font(.headline)
-                            Text(latest.course ?? Lesson.noCourseTitle).foregroundStyle(.secondary)
-                        }
-                    } icon: {
-                        Image(systemName: "book")
-                    }
-                }
-                .accessibilityLabel("\(latest.title) · \(latest.course ?? Lesson.noCourseTitle)")
-                .accessibilityIdentifier("lessonLatest")
+                LessonLink(lesson: latest)
+                    .accessibilityIdentifier("lessonLatest")
                 LessonReviewControls(activeCount: snapshot.reviewCards(forLessonID: latest.id).count) {
                     startLessonReview(latest.id)
                 }
@@ -29,7 +24,7 @@ extension LearningScreen {
             }
         } else {
             Section {
-                Button("Создать урок", systemImage: "plus") { isCreatingLesson = true }
+                Button("Создать урок", systemImage: "plus") { lessonCreation = LessonCreation(course: nil) }
                     .accessibilityIdentifier("lessonCreate")
             } header: {
                 Label("Уроки", systemImage: "books.vertical")
@@ -41,17 +36,19 @@ extension LearningScreen {
     func lessonCatalogDestination(_ route: LessonCatalogRoute) -> some View {
         switch route {
         case .catalog:
-            LessonCatalogScreen(snapshot: $snapshot) { selectedLessonID = $0 }
+            LessonCatalogScreen(snapshot: $snapshot, query: $lessonQuery) { lessonCreation = LessonCreation(course: nil) }
         case .course(let course):
-            CourseLessonsScreen(snapshot: $snapshot, course: course) { selectedLessonID = $0 }
+            CourseLessonsScreen(snapshot: $snapshot, course: course) { lessonCreation = LessonCreation(course: course) }
+        case .lesson(let id):
+            lessonDestination(id)
         }
     }
 
-    var lessonCreationSheet: some View {
-        LessonFormScreen(snapshot: $snapshot, onSave: createLesson) { selectedLessonID = $0 }
+    func openLesson(_ id: UUID) {
+        path.append(LessonCatalogRoute.lesson(id))
     }
 
-    private func createLesson(_ draft: LessonDraft) throws {
+    func createLesson(_ draft: LessonDraft) throws {
         let id = UUID()
         var updated = snapshot
         try updated.createLesson(
@@ -62,7 +59,7 @@ extension LearningScreen {
             createdAt: Date()
         )
         try apply(updated)
-        selectedLessonID = id
+        openLesson(id)
     }
 
     func lessonDestination(_ id: UUID) -> some View {
@@ -90,9 +87,8 @@ extension LearningScreen {
                 var updated = snapshot
                 try updated.removeLesson(id: id)
                 try apply(updated)
-                selectedLessonID = nil
             },
-            onOpenLesson: { selectedLessonID = $0 },
+            onOpenLesson: openLesson,
             onOpenCard: { selectedCard = $0 },
             onReview: { startLessonReview(id) }
         )

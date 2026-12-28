@@ -7,6 +7,7 @@ struct LessonDetailScreen: View {
         var id: Self { self }
     }
 
+    @Environment(\.dismiss) private var dismiss
     let lessonID: UUID
     @Binding var snapshot: LearningSnapshot
     let availableDecks: [String]
@@ -28,55 +29,69 @@ struct LessonDetailScreen: View {
         if let lesson {
             List {
                 Section {
-                    LabeledContent("Курс", value: lesson.course ?? Lesson.noCourseTitle)
+                    #if os(macOS)
+                    // Вкладки занимают место заголовка окна на Mac.
+                    Text(lesson.title).font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                    #endif
+                    if let course = lesson.course {
+                        LabeledContent("Курс", value: course)
+                    }
                     if let url = lesson.sourceURL {
                         Link(destination: url) {
                             Label("Открыть видео", systemImage: "play.rectangle")
                         }
                     }
                     LessonReviewControls(activeCount: snapshot.reviewCards(forLessonID: lessonID).count, onReview: onReview)
+                        .buttonStyle(.borderedProminent)
                 }
                 Section {
                     Button("Добавить карточку", systemImage: "plus.rectangle") { editor = .card }
                         .accessibilityIdentifier("lessonAddCard")
-                    ForEach(snapshot.cards(forLessonID: lessonID)) { card in
+                    let cards = snapshot.cards(forLessonID: lessonID)
+                    ForEach(cards) { card in
                         Button { onOpenCard(card) } label: {
                             HStack {
-                                Label {
-                                    CardQuestionPreview(source: card.question)
-                                } icon: {
-                                    Image(systemName: "rectangle.on.rectangle")
-                                }
+                                CardQuestionPreview(source: card.question)
+                                Spacer()
                                 if card.isArchived {
-                                    Spacer()
                                     Text("В архиве").font(.caption).foregroundStyle(.secondary)
                                 }
                             }
+                            .contentShape(Rectangle())
                             .accessibilityElement(children: .combine)
                         }
+                        .buttonStyle(.borderless)
                         .accessibilityIdentifier("lessonCard-\(card.id.uuidString)")
                     }
                 } header: {
                     Label("Карточки", systemImage: "rectangle.on.rectangle")
                 }
-                Section {
-                    Button("Изменить урок", systemImage: "pencil") { editor = .metadata }
-                        .accessibilityIdentifier("lessonEdit")
-                    Button("Удалить урок", systemImage: "trash", role: .destructive) { confirmingDelete = true }
-                        .accessibilityIdentifier("lessonDelete")
-                    if let deleteError { Text(deleteError).foregroundStyle(.red) }
-                }
+                if let deleteError { Text(deleteError).foregroundStyle(.red) }
             }
             .navigationTitle(lesson.title)
             .toolbarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Menu {
+                        Button("Изменить урок", systemImage: "pencil") { editor = .metadata }
+                            .accessibilityIdentifier("lessonEdit")
+                        Button("Удалить урок", systemImage: "trash", role: .destructive) { confirmingDelete = true }
+                            .accessibilityIdentifier("lessonDelete")
+                    } label: {
+                        Label("Действия с уроком", systemImage: "ellipsis.circle")
+                    }
+                    .accessibilityIdentifier("lessonActions")
+                }
+            }
             .sheet(item: $editor) { editor in
                 switch editor {
                 case .metadata:
                     LessonFormScreen(snapshot: $snapshot, lesson: lesson, onSave: onSave, onOpen: onOpenLesson)
                 case .card:
-                    SessionCardFormScreen(availableDecks: availableDecks, lessonTitle: lesson.title) { question, answer, deck in
-                        try onAdd(question, answer, deck)
+                    NavigationStack {
+                        SessionCardFormScreen(availableDecks: availableDecks, lessonTitle: lesson.title, onSave: onAdd)
                     }
+                    .cardSheetSize()
                 }
             }
             .alert("Удалить урок?", isPresented: $confirmingDelete) {
@@ -87,6 +102,9 @@ struct LessonDetailScreen: View {
             } message: {
                 Text("Карточки и оценки останутся")
             }
+        } else {
+            // Урок удалён локально или при загрузке другого снимка.
+            Color.clear.onAppear { dismiss() }
         }
     }
 }
@@ -96,14 +114,19 @@ struct LessonReviewControls: View {
     let onReview: () -> Void
 
     var body: some View {
-        Text("Активных карточек: \(activeCount)")
-            .foregroundStyle(.secondary)
-            .accessibilityIdentifier("lessonActiveCount")
-        Button("Повторить урок", systemImage: "arrow.clockwise", action: onReview)
-            .disabled(activeCount == 0)
+        if activeCount > 0 {
+            Button(action: onReview) {
+                HStack {
+                    Label("Повторить урок", systemImage: "play.fill")
+                    Spacer()
+                    Text(activeCount, format: .number)
+                }
+                .frame(minHeight: 32)
+                .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Повторить урок")
+            .accessibilityValue("Активных карточек: \(activeCount)")
             .accessibilityIdentifier("lessonReview")
-        if activeCount == 0 {
-            Text("В этом уроке пока нечего повторять").foregroundStyle(.secondary)
         }
     }
 }

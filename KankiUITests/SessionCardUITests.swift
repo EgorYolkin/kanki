@@ -112,17 +112,20 @@ final class SessionCardUITests: UITestCase {
         XCTAssertEqual(startReview.label, "Начать повторение")
         let tabBar = app.tabBars.firstMatch
         XCTAssertLessThanOrEqual(startReview.frame.maxY, tabBar.frame.minY, "Кнопка перекрывает таб-бар")
-        XCTAssertGreaterThan(startReview.frame.minX, app.frame.midX, "Кнопка повторения стоит справа")
-        XCTAssertGreaterThan(startReview.frame.width, 48, "Плавающая кнопка остаётся нажимаемой")
-        XCTAssertEqual(app.staticTexts["newCount"].label, "Новых: 2")
+        XCTAssertGreaterThan(startReview.frame.width, app.frame.width / 2)
+        XCTAssertLessThan(startReview.frame.maxY, app.buttons["Все карточки"].frame.minY)
+        XCTAssertEqual(app.staticTexts["dueCount"].label, "К повторению: 2")
 
         startReview.tap()
         XCTAssertTrue(app.staticTexts["Карточка 1 из 2"].waitForExistence(timeout: 5))
-        XCTAssertEqual(app.staticTexts["reviewDeck"].label, "Без категории")
+        XCTAssertFalse(app.staticTexts["reviewDeck"].exists)
         XCTAssertFalse(app.staticTexts["Концентрация при половине Vmax"].exists)
         app.buttons["Показать ответ"].tap()
         XCTAssertTrue(app.staticTexts["Концентрация при половине Vmax"].exists)
-        app.buttons["Хорошо"].tap()
+        let good = app.buttons["Хорошо"]
+        XCTAssertTrue(good.isHittable)
+        XCTAssertGreaterThanOrEqual(good.frame.height, 44)
+        good.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).tap()
 
         XCTAssertTrue(app.staticTexts["Карточка 2 из 2"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["Растёт Km"].waitForExistence(timeout: 1))
@@ -182,7 +185,7 @@ final class SessionCardUITests: UITestCase {
         XCTAssertEqual(app.staticTexts["dueCount"].label, "К повторению: 0")
         let startReview = app.buttons["startReviewSession"]
         XCTAssertTrue(startReview.isEnabled, "Очередь пуста, но карточки доступны досрочно")
-        XCTAssertEqual(startReview.label, "Досрочное повторение")
+        XCTAssertEqual(startReview.label, "Повторить досрочно")
         XCTAssertEqual(app.staticTexts["aheadCount"].label, "Доступно досрочно: 1")
 
         startReview.tap()
@@ -222,8 +225,8 @@ final class SessionCardUITests: UITestCase {
         app.launch()
 
         XCTAssertTrue(app.staticTexts["Карточек пока нет"].waitForExistence(timeout: 5))
-        XCTAssertEqual(app.buttons.matching(identifier: "startReviewSession").count, 1)
-        XCTAssertFalse(app.buttons["startReviewSession"].isEnabled)
+        XCTAssertFalse(app.buttons["startReviewSession"].exists)
+        XCTAssertTrue(app.buttons["createFirstCard"].isHittable)
         XCTAssertEqual(app.searchFields.count, 0)
         XCTAssertFalse(app.buttons["Все карточки"].exists)
         assertAddButton(in: app)

@@ -28,6 +28,7 @@ struct ReviewSessionScreen: View {
             Group {
                 if let currentCard = session.currentCard {
                     reviewView(for: currentCard)
+                        .id(currentCard.id)
                 } else {
                     summaryView
                 }
@@ -35,8 +36,15 @@ struct ReviewSessionScreen: View {
             .navigationTitle(title ?? (isAheadReview ? "Досрочное повторение" : "Повторение"))
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Закрыть") { dismiss() }
+                if session.isFinished {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Готово") { dismiss() }
+                            .accessibilityIdentifier("reviewFinish")
+                    }
+                } else {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Закрыть") { dismiss() }
+                    }
                 }
             }
         }
@@ -57,17 +65,16 @@ struct ReviewSessionScreen: View {
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("aheadReviewExplanation")
                 }
-                Text(session.progressText)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .accessibilityIdentifier("reviewProgress")
                 HStack {
-                    Image(systemName: card.deck == nil ? "tray" : "folder")
-                        .accessibilityHidden(true)
-                    Text(card.deck ?? CardCategory.noCategoryTitle)
-                        .accessibilityIdentifier("reviewDeck")
+                    Text(session.progressText)
+                        .layoutPriority(1)
+                        .accessibilityIdentifier("reviewProgress")
+                    Spacer()
+                    if let deck = card.deck {
+                        Text(deck).accessibilityIdentifier("reviewDeck")
+                    }
                 }
-                .font(.caption)
+                .font(.subheadline)
                 .foregroundStyle(.secondary)
             }
             Section {
@@ -81,30 +88,9 @@ struct ReviewSessionScreen: View {
                 } header: {
                     Label("Ответ", systemImage: "text.bubble")
                 }
-                Section {
-                    HStack(spacing: 8) {
-                        ForEach(RecallRating.allCases, id: \.self) { rating in
-                            Button(rating.title) {
-                                record(rating, for: card)
-                            }
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                            .background(rating.tint, in: RoundedRectangle(cornerRadius: 10))
-                            .buttonStyle(.plain)
-                        }
-                    }
-                    .listRowInsets(EdgeInsets(top: 10, leading: 12, bottom: 10, trailing: 12))
-                } header: {
-                    Label("Насколько легко вспомнили?", systemImage: "star")
-                }
+                RatingButtons { record($0, for: card) }
             } else {
-                Section {
-                    Button("Показать ответ", systemImage: "eye") {
-                        session.revealAnswer()
-                    }
-                }
+                RevealAnswerButton { session.revealAnswer() }
             }
         }
     }
@@ -122,10 +108,6 @@ struct ReviewSessionScreen: View {
             } header: {
                 Label("Оценки", systemImage: "chart.bar")
             }
-            Section {
-                Button("Готово", systemImage: "checkmark") { dismiss() }
-                    .accessibilityIdentifier("reviewFinish")
-            }
         }
     }
 
@@ -138,5 +120,57 @@ struct ReviewSessionScreen: View {
             saveError = error.localizedDescription
             showSaveError = true
         }
+    }
+}
+
+struct RevealAnswerButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text("Показать ответ").frame(maxWidth: .infinity, minHeight: 32)
+        }
+        .buttonStyle(.borderedProminent)
+    }
+}
+
+struct RatingButtons: View {
+    var identifierPrefix = "rating"
+    let onRate: (RecallRating) -> Void
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { buttons }
+            Grid(horizontalSpacing: 8, verticalSpacing: 8) {
+                GridRow {
+                    button(.again)
+                    button(.hard)
+                }
+                GridRow {
+                    button(.good)
+                    button(.easy)
+                }
+            }
+            VStack(spacing: 8) { buttons }
+        }
+        .buttonStyle(.bordered)
+    }
+
+    private var buttons: some View {
+        ForEach(RecallRating.allCases, id: \.self) { rating in
+            button(rating)
+        }
+    }
+
+    private func button(_ rating: RecallRating) -> some View {
+        Button { onRate(rating) } label: {
+            Text(rating.title)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.primary)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .tint(rating.tint)
+        .accessibilityIdentifier("\(identifierPrefix)-\(rating.rawValue)")
     }
 }

@@ -6,6 +6,34 @@ final class LessonUITests: UITestCase {
     private let plainQuestion = "Первый вопрос"
     private let markdownAnswer = "## Разбор\n\n- **Пример**\n- [Справка](https://example.org/demo)\n\n```\n**raw**\\n\n```"
 
+    func testBackGestureAndButtonReturnToCourseBeforeCatalog() {
+        let app = launchClean()
+        createLesson(in: app, title: introduction, newCourse: "Swift")
+        backFromLesson(in: app)
+        app.buttons["lessonCatalog"].tap()
+        app.buttons["Swift"].tap()
+        app.buttons[introduction].tap()
+        XCTAssertTrue(app.buttons["lessonAddCard"].waitForExistence(timeout: 5))
+
+        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.005, dy: 0.5))
+        edge.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
+        XCTAssertTrue(app.navigationBars["Swift"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons[introduction].isHittable)
+
+        app.buttons["lessonCreate"].tap()
+        type("Функции", in: app.textFields["lessonTitle"])
+        app.buttons["lessonSave"].tap()
+        XCTAssertTrue(app.navigationBars["Функции"].waitForExistence(timeout: 5))
+        app.navigationBars["Функции"].buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Swift"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Функции"].exists)
+        app.buttons[introduction].tap()
+        app.navigationBars[introduction].buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Swift"].waitForExistence(timeout: 5))
+        app.navigationBars["Swift"].buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Все уроки"].waitForExistence(timeout: 5))
+    }
+
     func testSameTitleInTwoCoursesAndStandaloneLessonSurviveRestart() {
         let app = launchClean()
         createLesson(in: app, title: introduction, newCourse: "Swift")
@@ -16,35 +44,37 @@ final class LessonUITests: UITestCase {
         backFromLesson(in: app)
 
         restart(app)
-        XCTAssertEqual(app.buttons["lessonLatest"].label, "Демо без курса · Без курса")
-        XCTAssertEqual(app.staticTexts["lessonActiveCount"].label, "Активных карточек: 0")
-        XCTAssertFalse(app.buttons["lessonReview"].isEnabled)
+        XCTAssertEqual(app.buttons["lessonLatest"].label, "Демо без курса, Без курса")
+        XCTAssertFalse(app.buttons["lessonReview"].exists)
         app.buttons["lessonCatalog"].tap()
         for course in ["Swift", "Python", "Без курса"] {
             XCTAssertTrue(app.buttons[course].waitForExistence(timeout: 5))
         }
         let search = app.searchFields.firstMatch
-        if !search.exists { app.swipeDown() }
         search.tap()
         search.typeText("введение")
-        XCTAssertTrue(app.buttons["Введение · Swift"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Введение · Python"].exists)
-        let clear = search.buttons.firstMatch
-        clear.tap()
+        XCTAssertTrue(app.buttons["Введение, Swift"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Введение, Python"].exists)
+        search.buttons.firstMatch.tap()
         search.typeText("sWiFt")
-        XCTAssertFalse(app.buttons["Введение · Python"].exists)
-        app.buttons["Введение · Swift"].tap()
+        XCTAssertFalse(app.buttons["Введение, Python"].exists)
+        app.buttons["Введение, Swift"].tap()
         app.buttons["lessonAddCard"].tap()
         enterCardText(in: app, question: "Только в Swift", answer: "Ответ Swift")
         app.buttons["cardDone"].tap()
         XCTAssertTrue(app.buttons["Только в Swift"].waitForExistence(timeout: 5))
+        app.navigationBars[introduction].buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["Введение, Swift"].waitForExistence(timeout: 5))
+        XCTAssertEqual((search.value as? String)?.lowercased(), "swift")
+        XCTAssertFalse(app.buttons["Введение, Python"].exists)
 
         restart(app)
-        XCTAssertEqual(app.buttons["lessonLatest"].label, "Демо без курса · Без курса")
+        XCTAssertEqual(app.buttons["lessonLatest"].label, "Демо без курса, Без курса")
         app.buttons["lessonCatalog"].tap()
         app.buttons["Python"].tap()
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", introduction)).firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["В этом уроке пока нечего повторять"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["lessonAddCard"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["lessonReview"].exists)
         XCTAssertFalse(app.buttons["Только в Swift"].exists)
     }
 
@@ -53,7 +83,7 @@ final class LessonUITests: UITestCase {
         addCard(in: app, question: "Посторонняя карточка", answer: "Демо", deck: .new("Тема"))
         createLesson(in: app, title: introduction, newCourse: "Swift")
         addLessonBatch(in: app)
-        XCTAssertEqual(app.staticTexts["lessonActiveCount"].label, "Активных карточек: 3")
+        XCTAssertEqual(app.buttons["lessonReview"].value as? String, "Активных карточек: 3")
 
         // Планируем первую карточку заранее, среднюю архивируем через общий список.
         app.buttons[plainQuestion].tap()
@@ -66,8 +96,8 @@ final class LessonUITests: UITestCase {
         app.buttons["В архив"].tap()
         backToLearning(in: app)
         restart(app)
-        XCTAssertEqual(app.buttons["lessonLatest"].label, "Введение · Swift")
-        XCTAssertEqual(app.staticTexts["lessonActiveCount"].label, "Активных карточек: 2")
+        XCTAssertEqual(app.buttons["lessonLatest"].label, "Введение, Swift")
+        XCTAssertEqual(app.buttons["lessonReview"].value as? String, "Активных карточек: 2")
         XCTAssertEqual(app.staticTexts["dueCount"].label, "К повторению: 2")
         app.buttons["lessonLatest"].tap()
         let archived = app.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "Середина", "В архиве"))
@@ -114,13 +144,13 @@ final class LessonUITests: UITestCase {
         XCTAssertTrue(open.waitForExistence(timeout: 5))
         open.tap()
         XCTAssertTrue(app.buttons["Демо карточка"].waitForExistence(timeout: 5))
+        app.buttons["lessonActions"].tap()
         app.buttons["lessonEdit"].tap()
         type("https://example.org/demo", in: app.textFields["lessonURL"])
         app.buttons["lessonSave"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["Открыть видео"].waitForExistence(timeout: 5))
-        let delete = app.buttons["lessonDelete"]
-        scrollTo(delete, in: app)
-        delete.tap()
+        app.buttons["lessonActions"].tap()
+        app.buttons["lessonDelete"].tap()
         let alert = app.alerts.firstMatch
         XCTAssertTrue(alert.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Карточки и оценки останутся")).firstMatch.exists)
         alert.buttons["Удалить урок"].tap()
@@ -135,6 +165,11 @@ final class LessonUITests: UITestCase {
         let app = launchClean()
         app.buttons["lessonCreate"].tap()
         type("Проверка ссылки", in: app.textFields["lessonTitle"])
+        app.descendants(matching: .any)["lessonCourse"].tap()
+        app.buttons["Новый курс…"].tap()
+        XCTAssertFalse(app.buttons["lessonSave"].isEnabled)
+        type("Swift", in: app.textFields["lessonNewCourse"])
+        XCTAssertTrue(app.buttons["lessonSave"].isEnabled)
         type("video/sample", in: app.textFields["lessonURL"])
         XCTAssertFalse(app.buttons["lessonSave"].isEnabled)
         app.buttons["Отмена"].tap()

@@ -5,37 +5,60 @@ import SwiftUI
 extension LearningScreen {
     // MARK: - Секции
 
-    /// Плавающая кнопка запуска повторения: due-очередь, а при пустой —
-    /// досрочный сеанс по карточкам с будущим сроком.
-    var reviewButton: some View {
+    @ViewBuilder
+    var reviewSection: some View {
         let selection = displayedReviewSelection
-        let hasReviewableCards = !selection.cards.isEmpty
-        return Button {
-            startReview(in: .all)
-        } label: {
-            Image(systemName: "play.fill")
-                .font(.system(size: 21, weight: .semibold))
-                .foregroundStyle(!localRead.isReadable || !hasReviewableCards ? Color.secondary : Color.primary)
-                .frame(width: 56, height: 56)
-                .contentShape(Circle())
+        if !selection.cards.isEmpty {
+            Section {
+                VStack(alignment: .leading, spacing: 12) {
+                    ViewThatFits(in: .horizontal) {
+                        HStack { reviewCounts(selection) }
+                        VStack(alignment: .leading) { reviewCounts(selection) }
+                    }
+                    Button {
+                        startReview(in: .all)
+                    } label: {
+                        Label(selection.isAhead ? "Повторить досрочно" : "Начать повторение", systemImage: "play.fill")
+                            .frame(maxWidth: .infinity, minHeight: 32)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier("startReviewSession")
+                }
+                .padding(.vertical, 4)
+            } footer: {
+                if let lastRating = log.lastRating {
+                    HStack {
+                        Text("Оценок: \(log.count)")
+                        Spacer()
+                        Text("Последняя оценка: \(lastRating.title)")
+                    }
+                }
+            }
         }
-        .buttonStyle(.plain)
-        .background { FloatingCircleBackground(size: 56) }
-        .accessibilityLabel(selection.isAhead ? "Досрочное повторение" : "Начать повторение")
-        .accessibilityIdentifier("startReviewSession")
-        .disabled(!localRead.isReadable || !hasReviewableCards)
-        .animation(.easeInOut(duration: 0.2), value: hasReviewableCards)
+    }
+
+    @ViewBuilder
+    private func reviewCounts(_ selection: ReviewQueue.Selection) -> some View {
+        Text("К повторению: \(selection.isAhead ? 0 : selection.cards.count)")
+            .font(.headline)
+            .accessibilityIdentifier("dueCount")
+        if selection.isAhead {
+            Text("Доступно досрочно: \(selection.cards.count)")
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("aheadCount")
+        }
     }
 
     @ViewBuilder
     var categoriesSection: some View {
-        let named = categorySummaries.filter { $0.deck != nil }
-        if !named.isEmpty {
+        let summaries = categorySummaries
+        if let first = summaries.first, first.totalCount > 0 {
+            let decks = availableDecks
             Section {
-                ForEach(named, id: \.title) { summary in
+                ForEach(summaries.prefix(showsAllCategories ? summaries.count : 5), id: \.deck) { summary in
                     CategorySummaryRow(
                         summary: summary,
-                        availableDecks: availableDecks,
+                        availableDecks: decks,
                         onStudy: { startReview(in: .category(summary.deck)) },
                         onRename: {
                             renameText = summary.title
@@ -45,95 +68,40 @@ extension LearningScreen {
                         onMove: { moveDeck(from: summary.deck, to: $0) }
                     )
                 }
-            } header: {
-                Label("Категории", systemImage: "folder")
-            }
-        }
-    }
-
-    @ViewBuilder
-    var uncategorizedSection: some View {
-        let uncategorized = categorySummaries.filter { $0.deck == nil }
-        if !uncategorized.isEmpty {
-            Section {
-                ForEach(uncategorized, id: \.title) { summary in
-                    CategorySummaryRow(
-                        summary: summary,
-                        availableDecks: availableDecks,
-                        onStudy: { startReview(in: .category(nil)) },
-                        onRename: {},
-                        onDelete: {},
-                        onMove: { moveDeck(from: nil, to: $0) }
-                    )
+                if summaries.count > 5 {
+                    Button(showsAllCategories ? "Свернуть" : "Показать все категории") { showsAllCategories.toggle() }
                 }
             } header: {
-                Label(CardCategory.noCategoryTitle, systemImage: "tray")
+                Label("Повторить по категориям", systemImage: "folder")
             }
         }
     }
 
-    var allCardsSection: some View {
-        Section {
-            NavigationLink {
-                AllCardsScreen(
-                    cards: snapshot.cards,
-                    schedules: snapshot.schedules,
-                    clock: clock,
-                    onOpen: { card in selectedCard = card },
-                    onSetArchived: { card, archived in try setArchived(card, archived) },
-                    onDelete: { card in try deleteCard(card) }
-                )
-            } label: {
-                Label("Все карточки", systemImage: "rectangle.on.rectangle")
-            }
+    var allCardsLink: some View {
+        NavigationLink {
+            AllCardsScreen(
+                snapshot: $snapshot,
+                clock: $clock,
+                onOpen: { card in selectedCard = card },
+                onSetArchived: { card, archived in try setArchived(card, archived) },
+                onDelete: { card in try deleteCard(card) }
+            )
+        } label: {
+            Label("Все карточки", systemImage: "rectangle.on.rectangle")
         }
     }
-
-    var statsSection: some View {
-        let selection = displayedReviewSelection
-        return Section {
-            Text("К повторению: \(selection.isAhead ? 0 : selection.cards.count)")
-                .foregroundStyle(.secondary)
-                .accessibilityIdentifier("dueCount")
-            if selection.isAhead {
-                Text("Доступно досрочно: \(selection.cards.count)")
-                    .foregroundStyle(.secondary)
-                    .accessibilityIdentifier("aheadCount")
-            }
-            if newCardsCount > 0 {
-                Text("Новых: \(newCardsCount)")
-                    .foregroundStyle(.secondary)
-                    .accessibilityIdentifier("newCount")
-            }
-            Text("Оценок: \(log.count)")
-                .foregroundStyle(.secondary)
-            if let lastRating = log.lastRating {
-                Text("Последняя оценка: \(lastRating.title)")
-                    .foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    // MARK: - Значения
 
     var addCardButton: some View {
         Menu {
             Button("Новая карточка", systemImage: "plus.rectangle") { isAddingCard = true }
-            Button("Новый урок", systemImage: "book") { isCreatingLesson = true }
+            Button("Новый урок", systemImage: "book") { lessonCreation = LessonCreation(course: nil) }
         } label: {
-            Image(systemName: "plus")
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(.primary)
-                .frame(width: 44, height: 44)
-                .contentShape(Circle())
+            Label("Добавить", systemImage: "plus")
         }
-        .menuIndicator(.hidden)
-        .buttonStyle(.plain)
-        .background { FloatingCircleBackground(size: 44) }
-        .accessibilityLabel("Добавить")
         .accessibilityIdentifier("addSessionCard")
-        .disabled(!localRead.isReadable)
     }
+
+    // MARK: - Значения
 
     var log: SessionLog {
         SessionLog(reviews: snapshot.reviews)
@@ -143,18 +111,12 @@ extension LearningScreen {
         ReviewQueue.select(snapshot.cards, in: .all, schedules: snapshot.schedules, at: clock)
     }
 
-    var newCardsCount: Int {
-        CardCategory.cards(snapshot.cards, archived: false)
-            .filter { log.history(for: $0.id).isEmpty }
-            .count
-    }
-
     var categorySummaries: [CategorySummary] {
         CardCategory.summaries(of: snapshot, at: clock)
     }
 
     var availableDecks: [String] {
-        Array(Set(snapshot.cards.compactMap(\.deck))).sorted()
+        CardCategory.deckNames(in: snapshot.cards)
     }
 
     private func startReview(in scope: ReviewQueue.Scope) {
@@ -189,18 +151,15 @@ extension LearningScreen {
             localRead.didLoad()
             reviewAttempt = nil
             selectedCard = nil
-            if let selectedLessonID, !snapshot.lessons.contains(where: { $0.id == selectedLessonID }) {
-                self.selectedLessonID = nil
-            }
         } catch {
             localRead.didFail("Не удалось прочитать сохранённые карточки: \(error.localizedDescription)")
             pushGate.markChanged()
             pushDebounceTask?.cancel()
             pushDebounceTask = nil
             reviewAttempt = nil
-            selectedLessonID = nil
+            path = NavigationPath()
             selectedCard = nil
-            isCreatingLesson = false
+            lessonCreation = nil
             isAddingCard = false
         }
     }

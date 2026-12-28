@@ -17,17 +17,9 @@ class UITestCase: XCTestCase {
         }
     }
 
-    /// Кнопка «плюс» стоит в правом нижнем углу над таб-баром;
-    /// отдельной FAB повторения больше нет — обучение запускает кнопка в списке.
     func assertAddButton(in app: XCUIApplication) {
-        let add = app.buttons["addSessionCard"]
-        let tabBar = app.tabBars.firstMatch
-
-        XCTAssertTrue(add.exists, "Кнопка «плюс» должна быть видна")
-        XCTAssertEqual(add.frame.width, 44, accuracy: 1)
-        XCTAssertEqual(add.frame.height, 44, accuracy: 1)
-        XCTAssertGreaterThan(add.frame.midX, app.frame.midX, "Кнопка должна быть в правой половине экрана")
-        XCTAssertLessThanOrEqual(add.frame.maxY, tabBar.frame.minY, "Кнопка не должна перекрывать таб-бар")
+        let add = app.navigationBars["Обучение"].buttons["addSessionCard"]
+        XCTAssertTrue(add.isHittable, "Меню добавления должно быть доступно в панели навигации")
     }
 
     func chooseAddAction(_ title: String, in app: XCUIApplication) {

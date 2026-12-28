@@ -66,76 +66,73 @@ struct SessionCardFormScreen: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Form {
-                if let lessonTitle {
-                    Section {
-                        Text(verbatim: lessonTitle)
-                        Text("Добавлено: \(savedCount)")
-                            .accessibilityIdentifier("lessonAddedCount")
-                    } header: {
-                        Label("Урок", systemImage: "book")
-                    }
-                }
-                CardTextEditorSection(title: "Вопрос", systemImage: "questionmark.circle", identifier: "cardQuestion", text: $draft.question)
-                CardTextEditorSection(title: "Ответ", systemImage: "text.bubble", identifier: "cardAnswer", text: $draft.answer)
-                Section {
-                    Picker("Категория", selection: $selectedDeck) {
-                        Label(CardCategory.noCategoryTitle, systemImage: "tray").tag(String?.none)
-                        ForEach(availableDecks, id: \.self) { deck in
-                            Label(deck, systemImage: "folder").tag(String?.some(deck))
-                        }
-                        ForEach(batchDecks, id: \.self) { deck in
-                            if !availableDecks.contains(deck) {
-                                Label(deck, systemImage: "folder").tag(String?.some(deck))
-                            }
-                        }
-                        Label("Новая категория…", systemImage: "folder.badge.plus").tag(String?.some(newDeckPlaceholder))
-                    }
-                    .accessibilityIdentifier("cardDeckPicker")
-                    .onChange(of: selectedDeck) { _, deck in
-                        isCreatingDeck = deck == newDeckPlaceholder
-                        if !isCreatingDeck {
-                            newDeckName = ""
-                        }
-                    }
-                    if isCreatingDeck {
-                        TextField("Имя категории", text: $newDeckName)
-                            .accessibilityIdentifier("newDeckName")
-                        if let deckNameError {
-                            Text(deckNameError)
-                                .font(.footnote)
-                                .foregroundStyle(.red)
-                                .accessibilityIdentifier("newDeckNameError")
-                        }
-                    }
-                } header: {
-                    Label("Категория", systemImage: "folder")
-                }
-                if lessonTitle != nil {
-                    Button("Сохранить и добавить ещё", systemImage: "plus.rectangle") { save(addingAnother: true) }
-                        .disabled(!canSubmit)
-                        .accessibilityIdentifier("cardSaveAndAdd")
+        Form {
+            if let lessonTitle {
+                LabeledContent(lessonTitle) {
+                    Text("Добавлено: \(savedCount)")
+                        .accessibilityIdentifier("lessonAddedCount")
                 }
             }
-            .navigationTitle("Карточка")
-            .toolbarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Отмена") { dismiss() }
+            CardTextEditorSection(title: "Вопрос", systemImage: "questionmark.circle", identifier: "cardQuestion", text: $draft.question)
+            CardTextEditorSection(title: "Ответ", systemImage: "text.bubble", identifier: "cardAnswer", text: $draft.answer)
+            Section {
+                categoryPicker
+                if isCreatingDeck {
+                    TextField("Имя категории", text: $newDeckName)
+                        .accessibilityIdentifier("newDeckName")
+                    if !newDeckName.isEmpty, let deckNameError {
+                        Text(deckNameError)
+                            .font(.footnote)
+                            .foregroundStyle(.red)
+                            .accessibilityIdentifier("newDeckNameError")
+                    }
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(commitTitle) { save(addingAnother: false) }
-                        .disabled(!canSubmit && !canFinishWithoutSaving)
-                        .accessibilityIdentifier(lessonTitle == nil ? commitTitle : "cardDone")
-                }
+            }
+            if lessonTitle != nil {
+                Button("Сохранить и добавить ещё", systemImage: "plus.rectangle") { save(addingAnother: true) }
+                    .disabled(!canSubmit)
+                    .accessibilityIdentifier("cardSaveAndAdd")
             }
         }
-        .cardSheetSize()
+        .formStyle(.grouped)
+        .navigationTitle("Карточка")
+        .toolbarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Отмена") { dismiss() }
+            }
+            ToolbarItem(placement: .confirmationAction) {
+                Button(commitTitle) { save(addingAnother: false) }
+                    .disabled(!canSubmit && !canFinishWithoutSaving)
+                    .accessibilityIdentifier(lessonTitle == nil ? commitTitle : "cardDone")
+            }
+        }
         .alert("Не удалось сохранить карточку", isPresented: $showSaveError) {
             Button("Закрыть", role: .cancel) {}
         } message: {
             Text(saveError)
+        }
+    }
+
+    private var categoryPicker: some View {
+        Picker("Категория", selection: $selectedDeck) {
+            Label(CardCategory.noCategoryTitle, systemImage: "tray").tag(String?.none)
+            ForEach(availableDecks, id: \.self) { deck in
+                Label(deck, systemImage: "folder").tag(String?.some(deck))
+            }
+            ForEach(batchDecks, id: \.self) { deck in
+                if !availableDecks.contains(deck) {
+                    Label(deck, systemImage: "folder").tag(String?.some(deck))
+                }
+            }
+            Label("Новая категория…", systemImage: "folder.badge.plus").tag(String?.some(newDeckPlaceholder))
+        }
+        .accessibilityIdentifier("cardDeckPicker")
+        .onChange(of: selectedDeck) { _, deck in
+            isCreatingDeck = deck == newDeckPlaceholder
+            if !isCreatingDeck {
+                newDeckName = ""
+            }
         }
     }
 
